@@ -1,0 +1,45 @@
+name: Build and Deploy MyCVChatbot
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "mycv-chatbot-deploy"
+      cancel-in-progress: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: MyCVChatbot
+
+      - name: Run lint and tests
+        run: |
+          npm run lint --if-present
+          npm test --if-present
+        working-directory: MyCVChatbot
+
+      - name: Build
+        run: npm run build --if-present
+        working-directory: MyCVChatbot
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: mycv-chatbot
+          directory: MyCVChatbot/dist/my-cvchatbot
