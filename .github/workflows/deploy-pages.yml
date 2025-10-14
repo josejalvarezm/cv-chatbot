@@ -24,17 +24,17 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-        working-directory: MyCVChatbot
+        working-directory: .
 
       - name: Run lint and tests
         run: |
           npm run lint --if-present
           npm test --if-present
-        working-directory: MyCVChatbot
+        working-directory: .
 
       - name: Build
         run: npm run build --if-present
-        working-directory: MyCVChatbot
+        working-directory: .
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/pages-action@v1
@@ -42,4 +42,4 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           projectName: mycv-chatbot
-          directory: MyCVChatbot/dist/my-cvchatbot
+          directory: dist/my-cvchatbot
