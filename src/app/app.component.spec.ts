@@ -14,16 +14,16 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have the 'MyCVChatbot' title`, () => {
+  it(`should have the 'CV Chatbot' title`, () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.title).toEqual('MyCVChatbot');
+    expect(app.title).toEqual('CV Chatbot');
   });
 
   it('should render title', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, MyCVChatbot');
+    expect(compiled.querySelector('h1')?.textContent).toContain('CV Assistant');
   });
 });
