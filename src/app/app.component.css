@@ -78,6 +78,55 @@
   line-height: 1.5;
 }
 
+.message .timestamp {
+  display: block;
+  font-size: 0.7rem;
+  opacity: 0.6;
+  margin-top: 0.25rem;
+}
+
+.loading-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #e2e8f0;
+  color: #2d3748;
+  border-radius: 8px;
+  max-width: 80%;
+  margin-bottom: 1rem;
+}
+
+.loading-dots {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.loading-dots span {
+  width: 8px;
+  height: 8px;
+  background: #667eea;
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.loading-dots span:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.loading-dots span:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+
 .chatbot-input {
   display: flex;
   gap: 0.75rem;
@@ -118,6 +167,17 @@
 
 .chatbot-input button:active {
   transform: scale(0.98);
+}
+
+.chatbot-input button:disabled {
+  background: #cbd5e0;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.chatbot-input input:disabled {
+  background: #f7fafc;
+  cursor: not-allowed;
 }
 
 /* Widget mode - can be added when embedding */

@@ -1,9 +1,11 @@
 # Deployment Guide - MyCVChatbot
 
 ## Overview
+
 This guide covers deploying the MyCVChatbot to a Cloudflare-protected subdomain.
 
 ## Prerequisites
+
 - Cloudflare account with domain `{YOUR_DOMAIN}`
 - Cloudflare Zero Trust enabled
 - Build artifacts from `npm run build`
@@ -67,6 +69,7 @@ wrangler pages deploy dist/my-cvchatbot --project-name=mycv-chatbot
 ### Alternative: IP-based Access
 
 For testing or specific IP ranges:
+
 - Include → **IP ranges** → Add your IP ranges
 - Add → **Everyone** for public access (not recommended for production)
 
@@ -87,11 +90,12 @@ Place this file in `dist/my-cvchatbot/browser/` before deployment.
 
 ## Step 6: Test Deployment
 
-1. **Test subdomain access**: 
+1. **Test subdomain access**:
    - Visit `https://chatbot.{YOUR_DOMAIN}`
    - You should be prompted for PIN authentication
 
 2. **Test widget embed** (in main portfolio):
+
    ```html
    <script src="https://chatbot.{YOUR_DOMAIN}/widget-loader.js"></script>
    <script>
@@ -103,6 +107,7 @@ Place this file in `dist/my-cvchatbot/browser/` before deployment.
    ```
 
 3. **Test iframe embed**:
+
    ```html
    <iframe 
      src="https://chatbot.{YOUR_DOMAIN}" 
@@ -115,16 +120,19 @@ Place this file in `dist/my-cvchatbot/browser/` before deployment.
 ## Step 7: Monitor & Optimize
 
 ### Analytics
+
 - Enable Cloudflare Web Analytics
 - Monitor Zero Trust access logs
 - Track chatbot usage patterns
 
 ### Performance
+
 - Check bundle sizes: `npm run build -- --stats-json`
 - Analyze with webpack-bundle-analyzer
 - Optimize images and assets
 
 ### Security
+
 - Review Zero Trust policies regularly
 - Monitor failed authentication attempts
 - Update dependencies: `npm audit`
@@ -132,16 +140,19 @@ Place this file in `dist/my-cvchatbot/browser/` before deployment.
 ## Troubleshooting
 
 ### Issue: Chatbot not loading
+
 - Check Cloudflare Pages build logs
 - Verify DNS propagation: `nslookup chatbot.{YOUR_DOMAIN}`
 - Check browser console for errors
 
 ### Issue: Zero Trust not prompting for PIN
+
 - Verify application is enabled in Zero Trust dashboard
 - Check policy rules and order
 - Clear browser cache and cookies
 
 ### Issue: CORS errors when embedding
+
 - Verify `_headers` file is deployed
 - Check Access-Control headers in browser DevTools
 - Ensure parent domain is whitelisted
@@ -149,6 +160,7 @@ Place this file in `dist/my-cvchatbot/browser/` before deployment.
 ## Rollback Plan
 
 If issues occur:
+
 1. Revert to previous deployment in Cloudflare Pages
 2. Or disable Zero Trust temporarily
 3. Check previous build artifacts
