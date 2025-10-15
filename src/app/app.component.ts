@@ -19,8 +19,22 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   
   private resizeObserver?: ResizeObserver;
   private readonly PARENT_ORIGIN = '*'; // In production, set to specific parent domain
+  private tokenRefreshPromise: Promise<string> | null = null;
 
-  constructor(public chatService: ChatService) {}
+  constructor(public chatService: ChatService) {
+    // Listen for token refresh messages from parent
+    window.addEventListener('message', (e) => {
+      if (e.data?.type === 'tokenRefresh') {
+        if (e.data.token) {
+          console.log('Received fresh Turnstile token from parent');
+          this.turnstileToken = e.data.token;
+          this.chatService.setTurnstileToken(e.data.token);
+        } else if (e.data.error) {
+          console.error('Token refresh error:', e.data.error);
+        }
+      }
+    });
+  }
 
   ngOnInit(): void {
     // Extract Turnstile token from URL query params
@@ -62,32 +76,71 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isLoading = true;
     this.currentQuestion = '';
 
-    this.chatService.sendMessage(question).subscribe({
-      next: (response) => {
-        this.isLoading = false;
-        // Extract the assistant's reply from the Worker response
-        const answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
-        this.chatService.addBotMessage(answer);
-        
-        // Trigger resize after new message
-        setTimeout(() => this.postHeightToParent(), 100);
-      },
-      error: (error) => {
-        this.isLoading = false;
-        console.error('Chat error:', error);
-        
-        let errorMsg = 'Unable to connect to the assistant.';
-        if (error.status === 401 || error.status === 403) {
-          errorMsg = 'Authentication failed. Please refresh and try again.';
-        } else if (error.status === 429) {
-          errorMsg = 'Rate limit exceeded. Please wait a moment.';
-        } else if (error.error?.error) {
-          errorMsg = error.error.error;
+    // Request fresh token from parent before sending message
+    this.requestFreshToken().then(() => {
+      this.chatService.sendMessage(question).subscribe({
+        next: (response) => {
+          this.isLoading = false;
+          // Extract the assistant's reply from the Worker response
+          const answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
+          this.chatService.addBotMessage(answer);
+          
+          // Trigger resize after new message
+          setTimeout(() => this.postHeightToParent(), 100);
+        },
+        error: (error) => {
+          this.isLoading = false;
+          console.error('Chat error:', error);
+          
+          let errorMsg = 'Unable to connect to the assistant.';
+          if (error.status === 401 || error.status === 403) {
+            errorMsg = 'Authentication failed. Please refresh and try again.';
+          } else if (error.status === 429) {
+            errorMsg = 'Rate limit exceeded. Please wait a moment.';
+          } else if (error.error?.error) {
+            errorMsg = error.error.error;
+          }
+          
+          this.chatService.addErrorMessage(errorMsg);
+          setTimeout(() => this.postHeightToParent(), 100);
         }
-        
-        this.chatService.addErrorMessage(errorMsg);
-        setTimeout(() => this.postHeightToParent(), 100);
-      }
+      });
+    }).catch((err) => {
+      this.isLoading = false;
+      console.error('Token refresh failed:', err);
+      this.chatService.addErrorMessage('Failed to refresh security token. Please reload the page.');
+      setTimeout(() => this.postHeightToParent(), 100);
+    });
+  }
+
+  private requestFreshToken(): Promise<string> {
+    return new Promise((resolve, reject) => {
+      // Request fresh token from parent
+      console.log('Requesting fresh Turnstile token from parent');
+      window.parent.postMessage({ type: 'requestToken' }, '*');
+      
+      // Set timeout for token response
+      const timeout = setTimeout(() => {
+        reject(new Error('Token refresh timeout'));
+      }, 5000);
+      
+      // Listen for token response (one-time listener)
+      const listener = (e: MessageEvent) => {
+        if (e.data?.type === 'tokenRefresh') {
+          clearTimeout(timeout);
+          window.removeEventListener('message', listener);
+          
+          if (e.data.token) {
+            this.turnstileToken = e.data.token;
+            this.chatService.setTurnstileToken(e.data.token);
+            resolve(e.data.token);
+          } else {
+            reject(new Error(e.data.error || 'Token refresh failed'));
+          }
+        }
+      };
+      
+      window.addEventListener('message', listener);
     });
   }
 
