@@ -18,21 +18,36 @@
   </div>
   
   <div class="chatbot-input">
-    <input 
-      type="text" 
-      [(ngModel)]="currentQuestion"
-      (keypress)="onKeyPress($event)"
-      [disabled]="isLoading"
-      placeholder="Ask about Jose's experience, skills, projects..."
-      aria-label="Chat input"
-      autofocus
-    />
-    <button 
-      (click)="sendQuestion()"
-      [disabled]="!currentQuestion.trim() || isLoading"
-      aria-label="Send message">
-      Send
-    </button>
+    <div class="input-wrapper">
+      <input 
+        type="text" 
+        [(ngModel)]="currentQuestion"
+        (keypress)="onKeyPress($event)"
+        [disabled]="isLoading"
+        [maxlength]="500"
+        placeholder="Ask about Jose's experience, skills, projects..."
+        aria-label="Chat input"
+        autofocus
+      />
+      <button 
+        (click)="sendQuestion()"
+        [disabled]="!canSend"
+        aria-label="Send message">
+        Send
+      </button>
+    </div>
+    
+    <!-- Validation and info messages -->
+    <div class="input-feedback">
+      <span class="validation-error" *ngIf="validationError">{{ validationError }}</span>
+      <span class="rate-limit-message" *ngIf="rateLimitMessage">{{ rateLimitMessage }}</span>
+      <span class="character-count" [class.warning]="characterCount > 450">
+        {{ characterCount }}/500
+      </span>
+      <span class="questions-remaining" *ngIf="questionCount > 0">
+        {{ questionsRemaining }} questions remaining
+      </span>
+    </div>
   </div>
 </div>
 

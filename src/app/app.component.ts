@@ -21,6 +21,17 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly PARENT_ORIGIN = '*'; // In production, set to specific parent domain
   private tokenRefreshPromise: Promise<string> | null = null;
 
+  // Rate limiting and validation
+  private lastSendTime = 0;
+  private readonly SEND_COOLDOWN_MS = 2000; // 2 seconds between requests
+  questionCount = 0; // Public so template can access
+  private readonly MAX_QUESTIONS_PER_SESSION = 20;
+  private readonly MIN_QUESTION_LENGTH = 3;
+  private readonly MAX_QUESTION_LENGTH = 500;
+  
+  validationError = '';
+  rateLimitMessage = '';
+
   constructor(public chatService: ChatService) {
     // Listen for token refresh messages from parent
     window.addEventListener('message', (e) => {
@@ -69,12 +80,55 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
   sendQuestion(): void {
     const question = this.currentQuestion.trim();
-    if (!question || this.isLoading) {
+    
+    // Clear previous validation errors
+    this.validationError = '';
+    this.rateLimitMessage = '';
+    
+    // Validation checks
+    if (!question) {
+      return;
+    }
+    
+    if (this.isLoading) {
+      this.validationError = 'Please wait for the current response to complete.';
+      return;
+    }
+    
+    // Check minimum length
+    if (question.length < this.MIN_QUESTION_LENGTH) {
+      this.validationError = `Question must be at least ${this.MIN_QUESTION_LENGTH} characters.`;
+      return;
+    }
+    
+    // Check maximum length
+    if (question.length > this.MAX_QUESTION_LENGTH) {
+      this.validationError = `Question is too long (max ${this.MAX_QUESTION_LENGTH} characters). Current: ${question.length}`;
+      return;
+    }
+    
+    // Check session limit
+    if (this.questionCount >= this.MAX_QUESTIONS_PER_SESSION) {
+      this.validationError = `Session limit reached (${this.MAX_QUESTIONS_PER_SESSION} questions). Please refresh the page to start a new session.`;
+      this.chatService.addErrorMessage(`You've reached the session limit of ${this.MAX_QUESTIONS_PER_SESSION} questions. Please refresh to continue.`);
+      setTimeout(() => this.postHeightToParent(), 100);
+      return;
+    }
+    
+    // Check rate limiting (cooldown between requests)
+    const now = Date.now();
+    const timeSinceLastSend = now - this.lastSendTime;
+    if (this.lastSendTime > 0 && timeSinceLastSend < this.SEND_COOLDOWN_MS) {
+      const remainingSeconds = Math.ceil((this.SEND_COOLDOWN_MS - timeSinceLastSend) / 1000);
+      this.rateLimitMessage = `Please wait ${remainingSeconds}s before sending another message.`;
       return;
     }
 
+    // All validations passed - proceed with sending
     this.isLoading = true;
     this.currentQuestion = '';
+    this.lastSendTime = now;
+    this.questionCount++;
 
     // Request fresh token from parent before sending message
     this.requestFreshToken().then(() => {
@@ -111,6 +165,32 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       this.chatService.addErrorMessage('Failed to refresh security token. Please reload the page.');
       setTimeout(() => this.postHeightToParent(), 100);
     });
+  }
+
+  // Getter for send button state
+  get canSend(): boolean {
+    const question = this.currentQuestion.trim();
+    if (!question || this.isLoading) return false;
+    if (question.length < this.MIN_QUESTION_LENGTH) return false;
+    if (question.length > this.MAX_QUESTION_LENGTH) return false;
+    if (this.questionCount >= this.MAX_QUESTIONS_PER_SESSION) return false;
+    
+    // Check cooldown
+    const now = Date.now();
+    const timeSinceLastSend = now - this.lastSendTime;
+    if (this.lastSendTime > 0 && timeSinceLastSend < this.SEND_COOLDOWN_MS) return false;
+    
+    return true;
+  }
+
+  // Character count helper
+  get characterCount(): number {
+    return this.currentQuestion.length;
+  }
+
+  // Session progress helper
+  get questionsRemaining(): number {
+    return Math.max(0, this.MAX_QUESTIONS_PER_SESSION - this.questionCount);
   }
 
   private requestFreshToken(): Promise<string> {
