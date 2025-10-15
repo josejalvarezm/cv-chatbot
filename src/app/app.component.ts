@@ -126,13 +126,15 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // All validations passed - proceed with sending
     this.isLoading = true;
+    const questionToSend = question; // Save question before clearing input
     this.currentQuestion = '';
     this.lastSendTime = now;
     this.questionCount++;
 
-    // Request fresh token from parent before sending message
+    // Request fresh token from parent IMMEDIATELY before sending message
     this.requestFreshToken().then(() => {
-      this.chatService.sendMessage(question).subscribe({
+      // Send the question immediately after receiving fresh token
+      this.chatService.sendMessage(questionToSend).subscribe({
         next: (response) => {
           this.isLoading = false;
           // Extract the assistant's reply from the Worker response
@@ -199,10 +201,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       console.log('Requesting fresh Turnstile token from parent');
       window.parent.postMessage({ type: 'requestToken' }, '*');
       
-      // Set timeout for token response
+      // Set timeout for token response (15 seconds - Turnstile can take 10+ seconds)
       const timeout = setTimeout(() => {
-        reject(new Error('Token refresh timeout'));
-      }, 5000);
+        window.removeEventListener('message', listener);
+        reject(new Error('Token refresh timeout - please try again'));
+      }, 15000);
       
       // Listen for token response (one-time listener)
       const listener = (e: MessageEvent) => {
