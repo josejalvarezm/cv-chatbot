@@ -15,12 +15,20 @@ export interface WorkerResponse {
   [key: string]: any;
 }
 
+export interface SessionResponse {
+  success: boolean;
+  token: string;
+  expiresIn: number;
+  expiresAt: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class ChatService {
   private messages: ChatMessage[] = [];
-  private turnstileToken: string | null = null;
+  private sessionToken: string | null = null;
+  private sessionExpiresAt: number | null = null;
 
   constructor(private http: HttpClient) {
     // Add initial bot message
@@ -31,8 +39,48 @@ export class ChatService {
     });
   }
 
-  setTurnstileToken(token: string | null): void {
-    this.turnstileToken = token;
+  /**
+   * Initialize session by exchanging Turnstile token for JWT
+   */
+  initializeSession(turnstileToken: string): Observable<SessionResponse> {
+    const options = {
+      headers: {
+        'X-Turnstile-Token': turnstileToken
+      }
+    };
+    
+    // Replace /query with /session in the endpoint
+    const sessionEndpoint = environment.workerEndpoint.replace('/query', '/session');
+    return this.http.post<SessionResponse>(sessionEndpoint, {}, options);
+  }
+
+  /**
+   * Set the session token received from the worker
+   */
+  setSessionToken(token: string, expiresAt: string): void {
+    this.sessionToken = token;
+    this.sessionExpiresAt = new Date(expiresAt).getTime();
+    console.log('Session token set, expires at:', expiresAt);
+  }
+
+  /**
+   * Check if session token is still valid
+   */
+  isSessionValid(): boolean {
+    if (!this.sessionToken || !this.sessionExpiresAt) {
+      return false;
+    }
+    
+    // Consider token invalid 1 minute before actual expiry to avoid edge cases
+    return Date.now() < (this.sessionExpiresAt - 60000);
+  }
+
+  /**
+   * Clear session token
+   */
+  clearSession(): void {
+    this.sessionToken = null;
+    this.sessionExpiresAt = null;
   }
 
   getMessages(): ChatMessage[] {
@@ -47,15 +95,15 @@ export class ChatService {
       timestamp: new Date()
     });
 
-    // Call Worker API with Turnstile token in custom header
+    // Call Worker API with session JWT in Authorization header
     let params = new HttpParams().set('q', question);
     
     const options: any = { params };
     
-    // Add Turnstile token to headers if available
-    if (this.turnstileToken) {
+    // Add session token to Authorization header if available
+    if (this.sessionToken) {
       options.headers = {
-        'X-Turnstile-Token': this.turnstileToken
+        'Authorization': `Bearer ${this.sessionToken}`
       };
     }
     
