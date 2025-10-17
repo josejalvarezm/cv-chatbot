@@ -196,16 +196,20 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.isLoading = false;
         console.error('Chat error:', error);
         
+        // First check if there's a specific error message in the response body
         let errorMsg = 'Unable to connect to the assistant.';
-        if (error.status === 401) {
+        
+        if (error.error?.error) {
+          // Use the specific error message from the Worker (e.g., business hours)
+          errorMsg = error.error.error;
+        } else if (error.status === 401) {
           errorMsg = 'Your session has expired. Please refresh the page.';
           this.chatService.clearSession();
         } else if (error.status === 403) {
-          errorMsg = 'Authentication failed. Please refresh and try again.';
+          // Check for message in error response
+          errorMsg = error.error?.message || 'Authentication failed. Please refresh and try again.';
         } else if (error.status === 429) {
           errorMsg = 'Rate limit exceeded. Please wait a moment.';
-        } else if (error.error?.error) {
-          errorMsg = error.error.error;
         }
         
         this.chatService.addErrorMessage(errorMsg);
