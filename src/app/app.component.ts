@@ -2,6 +2,7 @@ import { Component, AfterViewInit, OnDestroy, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ChatService, ChatMessage } from './services/chat.service';
 
 @Component({
@@ -32,7 +33,10 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   validationError = '';
   rateLimitMessage = '';
 
-  constructor(public chatService: ChatService) {}
+  constructor(
+    public chatService: ChatService,
+    private sanitizer: DomSanitizer
+  ) {}
 
   ngOnInit(): void {
     // Extract Turnstile token from URL query params
@@ -173,8 +177,16 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
           this.chatService.addErrorMessage(response.error);
         } else {
           // Extract the assistant's reply from the Worker response
-          const answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
-          this.chatService.addBotMessage(answer);
+          let answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
+          
+          // Check if answer contains markdown and convert to HTML
+          const hasMarkdown = /[*_`\-]/.test(answer);
+          if (hasMarkdown) {
+            answer = this.markdownToHtml(answer);
+            this.chatService.addBotMessage(answer, true); // Mark as HTML
+          } else {
+            this.chatService.addBotMessage(answer, false);
+          }
         }
         
         // Trigger resize after new message
@@ -256,6 +268,41 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       // Fallback: check height periodically
       setInterval(() => this.postHeightToParent(), 1000);
     }
+  }
+
+  /**
+   * Sanitize HTML content for safe rendering
+   */
+  sanitizeHtml(html: string): SafeHtml {
+    return this.sanitizer.sanitize(1, html) || '';
+  }
+
+  /**
+   * Convert markdown-like syntax to HTML
+   * Simple implementation for common patterns
+   */
+  private markdownToHtml(text: string): string {
+    let html = text;
+    
+    // Bold: **text** or __text__
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/__(.*?)__/g, '<strong>$1</strong>');
+    
+    // Italic: *text* or _text_
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    html = html.replace(/_(.*?)_/g, '<em>$1</em>');
+    
+    // Code: `text`
+    html = html.replace(/`(.*?)`/g, '<code>$1</code>');
+    
+    // Lists: - item or * item
+    html = html.replace(/^[\-\*]\s+(.*)$/gm, '<li>$1</li>');
+    html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+    
+    // Line breaks
+    html = html.replace(/\n/g, '<br>');
+    
+    return html;
   }
 
   private postHeightToParent(): void {

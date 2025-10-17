@@ -7,6 +7,7 @@ export interface ChatMessage {
   text: string;
   isUser: boolean;
   timestamp: Date;
+  isHtml?: boolean; // Flag to indicate if text contains HTML/markdown
 }
 
 export interface WorkerResponse {
@@ -110,19 +111,21 @@ export class ChatService {
     return this.http.get<WorkerResponse>(environment.workerEndpoint, options);
   }
 
-  addBotMessage(text: string): void {
+  addBotMessage(text: string, isHtml: boolean = false): void {
     this.messages.push({
       text,
       isUser: false,
-      timestamp: new Date()
+      timestamp: new Date(),
+      isHtml
     });
   }
 
   addErrorMessage(error: string): void {
     this.messages.push({
-      text: `Error: ${error}. Please try again.`,
+      text: `Error: ${error}`,
       isUser: false,
-      timestamp: new Date()
+      timestamp: new Date(),
+      isHtml: false
     });
   }
 }
