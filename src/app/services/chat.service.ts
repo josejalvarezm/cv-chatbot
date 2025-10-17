@@ -122,7 +122,7 @@ export class ChatService {
 
   addErrorMessage(error: string): void {
     this.messages.push({
-      text: `Error: ${error}`,
+      text: `${error}`,
       isUser: false,
       timestamp: new Date(),
       isHtml: false
