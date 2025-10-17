@@ -167,9 +167,15 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     this.chatService.sendMessage(questionToSend).subscribe({
       next: (response) => {
         this.isLoading = false;
-        // Extract the assistant's reply from the Worker response
-        const answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
-        this.chatService.addBotMessage(answer);
+        
+        // Check if response contains an error (e.g., out of business hours)
+        if (response.error) {
+          this.chatService.addErrorMessage(response.error);
+        } else {
+          // Extract the assistant's reply from the Worker response
+          const answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
+          this.chatService.addBotMessage(answer);
+        }
         
         // Trigger resize after new message
         setTimeout(() => this.postHeightToParent(), 100);
