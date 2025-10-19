@@ -1,7 +1,71 @@
 /* Metropolis Font Import */
 @import url('assets/fonts/metropolis/metropolis.css');
 
-/* Global styles for MyCVChatbot */
+/* ============================================
+   Clarity Design System - Global Styles
+   ============================================ */
+
+:root {
+  /* Clarity Color Palette */
+  --clr-primary: #0072a3;
+  --clr-primary-light: #5397b8;
+  --clr-success: #3da639;
+  --clr-danger: #e81828;
+  --clr-warning: #fac858;
+  --clr-info: #0072a3;
+  
+  /* Neutral Colors */
+  --clr-neutral-50: #fafafa;
+  --clr-neutral-100: #f5f5f5;
+  --clr-neutral-200: #eeeeee;
+  --clr-neutral-300: #e0e0e0;
+  --clr-neutral-400: #cccccc;
+  --clr-neutral-500: #999999;
+  --clr-neutral-600: #666666;
+  --clr-neutral-700: #404040;
+  --clr-neutral-800: #262626;
+  --clr-neutral-900: #1a1a1a;
+  
+  /* Text Colors */
+  --clr-text-primary: #262626;
+  --clr-text-secondary: #666666;
+  --clr-text-light: #ffffff;
+  
+  /* Background Colors */
+  --clr-bg-primary: #ffffff;
+  --clr-bg-secondary: #f5f5f5;
+  --clr-bg-tertiary: #eeeeee;
+  
+  /* Spacing (8px base unit) */
+  --clr-space-xs: 0.25rem;
+  --clr-space-sm: 0.5rem;
+  --clr-space-md: 1rem;
+  --clr-space-lg: 1.5rem;
+  --clr-space-xl: 2rem;
+  --clr-space-xxl: 3rem;
+  
+  /* Border Radius */
+  --clr-border-radius-sm: 2px;
+  --clr-border-radius-md: 4px;
+  --clr-border-radius-lg: 8px;
+  
+  /* Typography */
+  --clr-font-family: 'Metropolis', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --clr-font-size-base: 1rem;
+  --clr-font-size-sm: 0.875rem;
+  --clr-font-size-lg: 1.125rem;
+  --clr-font-weight-regular: 400;
+  --clr-font-weight-medium: 500;
+  --clr-font-weight-semibold: 600;
+  --clr-font-weight-bold: 700;
+  
+  /* Shadow */
+  --clr-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --clr-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --clr-shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+/* Reset and Base Styles */
 * {
   box-sizing: border-box;
 }
@@ -10,12 +74,17 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: 'Metropolis', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--clr-font-family);
+  font-size: var(--clr-font-size-base);
+  font-weight: var(--clr-font-weight-regular);
+  color: var(--clr-text-primary);
+  background-color: var(--clr-bg-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
+  line-height: 1.5;
+} 
 
-/* Ensure Metropolis font is applied globally */
-* {
-  font-family: 'Metropolis', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+/* Ensure font consistency */
+button, input, select, textarea {
+  font-family: var(--clr-font-family);
 }
