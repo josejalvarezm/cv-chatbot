@@ -151,6 +151,21 @@
   margin-bottom: var(--clr-space-sm);
 }
 
+.clr-form-group {
+  flex: 1;
+  margin: 0;
+}
+
+.chatbot-input input {
+  font-size: 0.875rem;
+  font-family: var(--clr-font-family);
+}
+
+.chatbot-input button {
+  margin-left: var(--clr-space-sm);
+  white-space: nowrap;
+}
+
 .input-feedback {
   display: flex;
   justify-content: space-between;
@@ -184,62 +199,6 @@
 .questions-remaining {
   color: var(--clr-text-secondary);
   font-size: var(--clr-font-size-sm);
-}
-
-.chatbot-input input {
-  flex: 1;
-  padding: var(--clr-space-md);
-  border: 1px solid var(--clr-neutral-300);
-  border-radius: var(--clr-border-radius-md);
-  font-size: var(--clr-font-size-base);
-  font-family: var(--clr-font-family);
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  color: var(--clr-text-primary);
-  background: var(--clr-bg-primary);
-}
-
-.chatbot-input input::placeholder {
-  color: var(--clr-text-secondary);
-}
-
-.chatbot-input input:focus {
-  border-color: var(--clr-primary);
-  box-shadow: 0 0 0 2px rgba(0, 114, 163, 0.1);
-}
-
-.chatbot-input button {
-  padding: var(--clr-space-md) var(--clr-space-lg);
-  background: var(--clr-primary);
-  color: var(--clr-text-light);
-  border: none;
-  border-radius: var(--clr-border-radius-md);
-  font-size: var(--clr-font-size-base);
-  font-family: var(--clr-font-family);
-  font-weight: var(--clr-font-weight-medium);
-  cursor: pointer;
-  transition: background 0.2s, box-shadow 0.2s;
-}
-
-.chatbot-input button:hover:not(:disabled) {
-  background: var(--clr-primary-light);
-  box-shadow: var(--clr-shadow-sm);
-}
-
-.chatbot-input button:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.chatbot-input button:disabled {
-  background: var(--clr-neutral-400);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.chatbot-input input:disabled {
-  background: var(--clr-bg-secondary);
-  cursor: not-allowed;
-  color: var(--clr-text-secondary);
 }
 
 /* Widget mode - can be added when embedding */
