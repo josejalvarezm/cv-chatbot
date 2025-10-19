@@ -26,13 +26,19 @@
           [(ngModel)]="currentQuestion"
           (keypress)="onKeyPress($event)"
           [disabled]="isLoading"
-          [maxlength]="250"
+          [maxlength]="200"
           placeholder="Ask about Jose's experience, skills, projects..."
           aria-label="Chat input"
           autofocus
           class="clr-input"
         />
       </div>
+
+      <!-- character count aligned to input end -->
+      <span class="character-count" [class.warning]="characterCount > 225">
+        {{ characterCount }}/200
+      </span>
+
       <button 
         (click)="sendQuestion()"
         [disabled]="!canSend"
@@ -46,11 +52,8 @@
     <div class="input-feedback">
       <span class="validation-error" *ngIf="validationError">{{ validationError }}</span>
       <span class="rate-limit-message" *ngIf="rateLimitMessage">{{ rateLimitMessage }}</span>
-      <span class="character-count" [class.warning]="characterCount > 225">
-        {{ characterCount }}/250
-      </span>
       <span class="questions-remaining" *ngIf="questionCount > 0">
-        {{ questionsRemaining }} questions remaining
+        {{ questionsRemaining }} questions left
       </span>
     </div>
   </div>

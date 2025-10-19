@@ -166,7 +166,7 @@
 }
 
 .chatbot-input input {
-  font-size: 0.875rem;
+  font-size: 0.8125rem; /* slightly smaller */
   font-family: var(--clr-font-family);
 }
 
@@ -175,9 +175,22 @@
   white-space: nowrap;
 }
 
+/* Place character-count aligned to input end inside input row */
+.input-wrapper .character-count {
+  margin-left: 0.5rem;
+  align-self: center;
+  color: var(--clr-text-secondary);
+  font-size: 0.75rem;
+}
+
+/* Small spacing tweak so button doesn't overlap on very small widths */
+.input-wrapper .btn {
+  margin-left: var(--clr-space-sm);
+}
+
 .input-feedback {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start; /* left-align items, we'll push character-count to the right */
   align-items: center;
   flex-wrap: wrap;
   gap: var(--clr-space-sm);
@@ -198,6 +211,8 @@
 .character-count {
   color: var(--clr-text-secondary);
   margin-left: auto;
+  font-size: 0.75rem; /* smaller counter */
+  flex: 0 0 auto; /* don't grow, keep natural size */
 }
 
 .character-count.warning {
@@ -207,7 +222,9 @@
 
 .questions-remaining {
   color: var(--clr-text-secondary);
-  font-size: var(--clr-font-size-sm);
+  font-size: 0.75rem; /* smaller counter */
+  order: -1; /* place at the start (left) of the flex row */
+  flex: 0 0 auto;
 }
 
 /* Widget mode - can be added when embedding */
