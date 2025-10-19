@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyCVChatbot - Clarity Design Mockup</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Clarity Design System - Global Styles */
+        :root {
+            /* Clarity Color Palette */
+            --clr-primary: #0072a3;
+            --clr-primary-light: #5397b8;
+            --clr-success: #3da639;
+            --clr-danger: #e81828;
+            --clr-warning: #fac858;
+            --clr-info: #0072a3;
+            
+            /* Neutral Colors */
+            --clr-neutral-50: #fafafa;
+            --clr-neutral-100: #f5f5f5;
+            --clr-neutral-200: #eeeeee;
+            --clr-neutral-300: #e0e0e0;
+            --clr-neutral-400: #cccccc;
+            --clr-neutral-500: #999999;
+            --clr-neutral-600: #666666;
+            --clr-neutral-700: #404040;
+            --clr-neutral-800: #262626;
+            --clr-neutral-900: #1a1a1a;
+            
+            /* Text Colors */
+            --clr-text-primary: #262626;
+            --clr-text-secondary: #666666;
+            --clr-text-light: #ffffff;
+            
+            /* Background Colors */
+            --clr-bg-primary: #ffffff;
+            --clr-bg-secondary: #f5f5f5;
+            --clr-bg-tertiary: #eeeeee;
+            
+            /* Spacing */
+            --clr-space-xs: 0.25rem;
+            --clr-space-sm: 0.5rem;
+            --clr-space-md: 1rem;
+            --clr-space-lg: 1.5rem;
+            --clr-space-xl: 2rem;
+            
+            /* Border Radius */
+            --clr-border-radius-sm: 2px;
+            --clr-border-radius-md: 4px;
+            --clr-border-radius-lg: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chatbot-container {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            width: 100%;
+            max-width: 800px;
+            background: var(--clr-bg-primary);
+            border-radius: var(--clr-border-radius-lg);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+            overflow: hidden;
+        }
+
+        .chatbot-header {
+            background: var(--clr-primary);
+            color: var(--clr-text-light);
+            padding: var(--clr-space-lg);
+            text-align: center;
+        }
+
+        .chatbot-header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .chatbot-header p {
+            margin: var(--clr-space-sm) 0 0;
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+
+        .chatbot-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--clr-space-lg);
+            background: var(--clr-bg-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: var(--clr-space-md);
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            align-self: flex-start;
+            background: #e8f4f8;
+            color: var(--clr-text-primary);
+            padding: var(--clr-space-md);
+            border-radius: var(--clr-border-radius-md);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--clr-primary);
+            color: #ffffff;
+            padding: var(--clr-space-md);
+            border-radius: var(--clr-border-radius-md);
+        }
+
+        .message p {
+            margin: 0;
+            line-height: 1.5;
+            color: inherit;
+        }
+
+        .message.user p {
+            color: #ffffff;
+        }
+
+        .message .timestamp {
+            display: block;
+            font-size: 0.65rem;
+            color: inherit;
+            margin-top: var(--clr-space-sm);
+            opacity: 0.8;
+        }
+
+        .chatbot-input {
+            padding: var(--clr-space-md);
+            background: var(--clr-bg-primary);
+            border-top: 1px solid var(--clr-neutral-300);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: var(--clr-space-sm);
+            margin-bottom: var(--clr-space-sm);
+        }
+
+        .chatbot-input input {
+            flex: 1;
+            padding: var(--clr-space-md);
+            border: 1px solid var(--clr-neutral-300);
+            border-radius: var(--clr-border-radius-md);
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .chatbot-input input:focus {
+            border-color: var(--clr-primary);
+            box-shadow: 0 0 0 2px rgba(0, 114, 163, 0.1);
+        }
+
+        .chatbot-input button {
+            padding: var(--clr-space-md) var(--clr-space-lg);
+            background: var(--clr-primary);
+            color: #ffffff;
+            border: none;
+            border-radius: var(--clr-border-radius-md);
+            font-size: 1rem;
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .chatbot-input button:hover {
+            background: var(--clr-primary-light);
+        }
+
+        .input-feedback {
+            font-size: 0.875rem;
+            color: var(--clr-text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="chatbot-container">
+        <div class="chatbot-header">
+            <h1>CV Assistant</h1>
+            <p>Ask me anything about Jose Alvarez's experience, skills, or background.</p>
+        </div>
+        
+        <div class="chatbot-messages">
+            <!-- Bot initial message -->
+            <div class="message bot">
+                <p>Hello! I'm your CV assistant. Ask me anything about Jose Alvarez's experience, skills, or background.</p>
+                <span class="timestamp">19/10/2025 14:30</span>
+            </div>
+            
+            <!-- User message -->
+            <div class="message user">
+                <p>I am Osito what you know about terraform</p>
+                <span class="timestamp">19/10/2025 14:31</span>
+            </div>
+            
+            <!-- Bot response -->
+            <div class="message bot">
+                <p>Jose has extensive experience with Terraform as part of his infrastructure-as-code expertise. He has worked on designing and managing cloud infrastructure using Terraform across multiple projects, particularly in AWS and Azure environments.</p>
+                <span class="timestamp">19/10/2025 14:32</span>
+            </div>
+            
+            <!-- Another user message -->
+            <div class="message user">
+                <p>Tell me more about his Azure experience</p>
+                <span class="timestamp">19/10/2025 14:33</span>
+            </div>
+            
+            <!-- Bot response -->
+            <div class="message bot">
+                <p>Jose has worked with Azure services including Azure Functions, Azure DevOps, Azure SQL Database, and Azure App Services. He has experience with Azure Resource Manager templates and has implemented serverless solutions using Azure Functions.</p>
+                <span class="timestamp">19/10/2025 14:34</span>
+            </div>
+        </div>
+        
+        <div class="chatbot-input">
+            <div class="input-wrapper">
+                <input type="text" placeholder="Ask about Jose's experience, skills, projects..." />
+                <button>Send</button>
+            </div>
+            <div class="input-feedback">
+                5 questions remaining
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -77,6 +77,11 @@
 .message p {
   margin: 0;
   line-height: 1.5;
+  color: inherit;
+}
+
+.message.user p {
+  color: #ffffff !important;
 }
 
 .message .timestamp {
@@ -84,7 +89,11 @@
   font-size: 0.65rem;
   color: var(--clr-text-secondary);
   margin-top: var(--clr-space-sm);
-  opacity: 0.7;
+  opacity: 0.8;
+}
+
+.message.user .timestamp {
+  color: #ffffff !important;
 }
 
 .loading-indicator {
@@ -109,7 +118,7 @@
   width: 8px;
   height: 8px;
   background: var(--clr-primary);
-  border-radius: 50%;
+   border-radius: 50%;
   animation: bounce 1.4s infinite ease-in-out both;
 }
 
