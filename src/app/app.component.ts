@@ -27,8 +27,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly SEND_COOLDOWN_MS = 2000; // 2 seconds between requests
   questionCount = 0; // Public so template can access
   private readonly MAX_QUESTIONS_PER_SESSION = 20;
-  private readonly MIN_QUESTION_LENGTH = 3;
-  private readonly MAX_QUESTION_LENGTH = 500;
+  private readonly MIN_QUESTION_LENGTH = 10;
+  private readonly MAX_QUESTION_LENGTH = 250;
   
   validationError = '';
   rateLimitMessage = '';
