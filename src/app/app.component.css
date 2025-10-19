@@ -69,7 +69,7 @@
 
 .message.user {
   background: var(--clr-primary);
-  color: var(--clr-text-light);
+  color: #ffffff;
   margin-left: auto;
   border-radius: var(--clr-border-radius-md);
 }
