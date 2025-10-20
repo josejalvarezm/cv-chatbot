@@ -154,21 +154,31 @@
   display: flex;
   gap: var(--clr-space-sm);
   margin-bottom: var(--clr-space-sm);
-  align-items: flex-end;
+  /* align items to the top so the send button sits at the top-right of the
+     input area (useful when the input has helper text or counters below it) */
+  align-items: flex-start;
+  flex-wrap: nowrap;   /* keep input and button on the same row */
 }
 
 .clr-form-group {
-  flex: 1;
+  /* Allow the form group to grow but don't force it to take full width
+     (which can push the button to the next line). Using flex: 1 1 auto
+     with width:auto keeps the button visible to the right. */
+  flex: 1 1 auto;
   margin: 0;
   min-width: 0;
   display: flex;
-  width: 100%;
+  width: auto;
 }
 
 .input-with-counter {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  /* allow this container to grow/shrink inside the row so the send button
+     remains on the same line; avoid forcing 100% width which pushes the
+     button to the next line */
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .input-with-counter .character-count {
@@ -253,6 +263,8 @@
 /* Small spacing tweak so button doesn't overlap on very small widths */
 .input-wrapper .btn {
   margin-left: var(--clr-space-sm);
+  /* ensure the button aligns to the top of the flex row */
+  align-self: flex-start !important;
 }
 
 .input-feedback {
