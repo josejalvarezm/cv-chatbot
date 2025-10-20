@@ -1,4 +1,4 @@
 name = "mycvchatbot-private"
 compatibility_date = "2025-01-15"
-# Angular 19 builds to dist/cloudflare for Cloudflare Pages
-pages_build_output_dir = "dist/cloudflare"
+# Angular 19 builds to dist/cloudflare/browser (browser is the static output subdirectory)
+pages_build_output_dir = "dist/cloudflare/browser"
