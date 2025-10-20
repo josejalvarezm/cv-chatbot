@@ -140,9 +140,10 @@
 }
 
 .chatbot-input {
-  padding: var(--clr-space-md);
+  padding: var(--clr-space-xs);
   background: var(--clr-bg-primary);
   border-top: 1px solid var(--clr-neutral-300);
+
 }
 
 .chatbot-input .clr-input {
@@ -213,7 +214,7 @@
 }
 
 .chatbot-input input {
-  font-size: 0.70rem; /* slightly smaller */
+  font-size: 0.65rem; /* slightly smaller */
   font-family: var(--clr-font-family);
 }
 
