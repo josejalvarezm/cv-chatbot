@@ -1,14 +1,11 @@
 <div class="chatbot-container">
   <div class="chatbot-messages" #messagesContainer>
-    <div 
-      *ngFor="let message of messages" 
-      class="message"
-      [ngClass]="{'user': message.isUser, 'bot': !message.isUser}">
+    <div *ngFor="let message of messages" class="message" [ngClass]="{'user': message.isUser, 'bot': !message.isUser}">
       <div *ngIf="message.isHtml" [innerHTML]="sanitizeHtml(message.text)"></div>
       <p *ngIf="!message.isHtml">{{ message.text }}</p>
       <span class="timestamp">{{ message.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
     </div>
-    
+
     <div *ngIf="isLoading" class="message bot loading">
       <p>
         <span class="loading-dots">
@@ -17,22 +14,14 @@
       </p>
     </div>
   </div>
-  
+
   <div class="chatbot-input">
     <div class="input-wrapper">
       <div class="clr-form-group">
         <div class="input-with-counter">
-          <input 
-            type="text" 
-            [(ngModel)]="currentQuestion"
-            (keypress)="onKeyPress($event)"
-            [disabled]="isLoading"
-            [maxlength]="250"
-            placeholder="Ask about Jose's experience, skills, projects..."
-            aria-label="Chat input"
-            autofocus
-            class="clr-input"
-          />
+          <input type="text" [(ngModel)]="currentQuestion" (keypress)="onKeyPress($event)" [disabled]="isLoading"
+            [maxlength]="250" placeholder="Ask about Jose's experience, skills, projects..." aria-label="Chat input"
+            autofocus class="clr-input" />
 
           <!-- counters row: questions left (left) and char count (right) -->
           <div class="counter-row">
@@ -43,23 +32,22 @@
               {{ characterCount }}/250
             </span>
           </div>
+          <!-- Validation and info messages: use Clarity helpers near the input -->
+          <div class="input-feedback">
+            <!-- Place Clarity control helper/error next to the input so they are visually associated.
+           These will show the same content as before but use the Clarity semantics. -->
+            <clr-control-helper *ngIf="!validationError && rateLimitMessage">{{ rateLimitMessage }}</clr-control-helper>
+            <clr-control-error *ngIf="validationError">{{ validationError }}</clr-control-error>
+          </div>
         </div>
       </div>
 
-      <button 
-        (click)="sendQuestion()"
-        [disabled]="!canSend"
-        aria-label="Send message"
-        class="btn btn-primary btn-sm">
+      <button (click)="sendQuestion()" [disabled]="!canSend" aria-label="Send message" class="btn btn-primary btn-sm">
         Send
       </button>
     </div>
-    
-    <!-- Validation and info messages -->
-    <div class="input-feedback">
-      <span class="validation-error" *ngIf="validationError">{{ validationError }}</span>
-      <span class="rate-limit-message" *ngIf="rateLimitMessage">{{ rateLimitMessage }}</span>
-    </div>
+
+
   </div>
 </div>
 
