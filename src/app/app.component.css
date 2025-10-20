@@ -165,8 +165,45 @@
   width: 100%;
 }
 
+.input-with-counter {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.input-with-counter .character-count {
+  align-self: flex-end !important;
+  margin-top: 0.25rem;
+  color: var(--clr-text-secondary);
+  font-size: 0.35rem;
+}
+
+.input-with-counter .questions-remaining {
+  align-self: flex-start !important;
+  margin-top: 0.25rem;
+  color: var(--clr-text-secondary);
+  font-size: 0.35rem;
+}
+
+/* Counters row under the input: left and right aligned */
+.counter-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+}
+
+.counter-row .questions-remaining {
+  order: 0;
+  align-self: flex-start !important;
+}
+
+.counter-row .character-count {
+  margin-left: auto;
+  align-self: flex-end !important;
+}
+
 .chatbot-input input {
-  font-size: 0.8125rem; /* slightly smaller */
+  font-size: 0.70rem; /* slightly smaller */
   font-family: var(--clr-font-family);
 }
 
@@ -180,7 +217,37 @@
   margin-left: 0.5rem;
   align-self: center;
   color: var(--clr-text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.55rem;
+}
+
+.input-wrapper .questions-remaining {
+  margin-left: 0.5rem;
+  align-self: center;
+  color: var(--clr-text-secondary);
+  font-size: 0.55rem;
+}
+
+/* Strong override: when counters are placed inside .counter-row we want
+   them to appear on a single row with the questions-remaining on the left
+   and the character-count pushed to the right. Some other selectors above
+   were unintentionally overriding the margin rules. These rules enforce
+   a flex layout and reset margins for children inside .counter-row. */
+.counter-row {
+  display: flex !important;
+  width: 100% !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: var(--clr-space-sm);
+}
+
+.counter-row .questions-remaining {
+  margin-left: 0 !important;
+  align-self: center !important;
+}
+
+.counter-row .character-count {
+  margin-left: 0 !important;
+  align-self: center !important;
 }
 
 /* Small spacing tweak so button doesn't overlap on very small widths */
@@ -218,13 +285,6 @@
 .character-count.warning {
   color: var(--clr-warning);
   font-weight: var(--clr-font-weight-medium);
-}
-
-.questions-remaining {
-  color: var(--clr-text-secondary);
-  font-size: 0.75rem; /* smaller counter */
-  order: -1; /* place at the start (left) of the flex row */
-  flex: 0 0 auto;
 }
 
 /* Widget mode - can be added when embedding */

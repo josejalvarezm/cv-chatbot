@@ -21,23 +21,30 @@
   <div class="chatbot-input">
     <div class="input-wrapper">
       <div class="clr-form-group">
-        <input 
-          type="text" 
-          [(ngModel)]="currentQuestion"
-          (keypress)="onKeyPress($event)"
-          [disabled]="isLoading"
-          [maxlength]="200"
-          placeholder="Ask about Jose's experience, skills, projects..."
-          aria-label="Chat input"
-          autofocus
-          class="clr-input"
-        />
-      </div>
+        <div class="input-with-counter">
+          <input 
+            type="text" 
+            [(ngModel)]="currentQuestion"
+            (keypress)="onKeyPress($event)"
+            [disabled]="isLoading"
+            [maxlength]="250"
+            placeholder="Ask about Jose's experience, skills, projects..."
+            aria-label="Chat input"
+            autofocus
+            class="clr-input"
+          />
 
-      <!-- character count aligned to input end -->
-      <span class="character-count" [class.warning]="characterCount > 225">
-        {{ characterCount }}/200
-      </span>
+          <!-- counters row: questions left (left) and char count (right) -->
+          <div class="counter-row">
+            <span class="questions-remaining">
+              {{ questionsRemaining }} questions left
+            </span>
+            <span class="character-count" [class.warning]="characterCount > 225">
+              {{ characterCount }}/250
+            </span>
+          </div>
+        </div>
+      </div>
 
       <button 
         (click)="sendQuestion()"
@@ -52,9 +59,6 @@
     <div class="input-feedback">
       <span class="validation-error" *ngIf="validationError">{{ validationError }}</span>
       <span class="rate-limit-message" *ngIf="rateLimitMessage">{{ rateLimitMessage }}</span>
-      <span class="questions-remaining" *ngIf="questionCount > 0">
-        {{ questionsRemaining }} questions left
-      </span>
     </div>
   </div>
 </div>
