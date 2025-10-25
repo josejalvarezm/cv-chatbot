@@ -40,18 +40,36 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // Extract Turnstile token from URL query params
+    // Security: Listen for Turnstile token via postMessage (secure cross-origin transport)
+    window.addEventListener('message', (event) => {
+      // Validate sender origin for security
+      const allowedOrigins = [
+        'https://{YOUR_DOMAIN}',
+        'http://localhost:4200',
+        'http://127.0.0.1:4200'
+      ];
+      
+      if (!allowedOrigins.includes(event.origin)) {
+        console.warn('Message from untrusted origin ignored:', event.origin);
+        return;
+      }
+      
+      if (event.data?.type === 'turnstile-token' && event.data.token) {
+        console.log('Received Turnstile token via postMessage');
+        this.initializeSession(event.data.token);
+      }
+    });
+
+    // Fallback: Extract Turnstile token from URL query params (legacy support)
     const urlParams = new URLSearchParams(window.location.search);
     const turnstileToken = urlParams.get('turnstile');
     
-    if (!turnstileToken) {
-      console.error('No Turnstile token found in URL. Chat functionality unavailable.');
-      this.chatService.addErrorMessage('Security verification failed. Please refresh the page.');
-      return;
+    if (turnstileToken) {
+      console.warn('Using legacy URL token (should migrate to postMessage)');
+      this.initializeSession(turnstileToken);
+    } else {
+      console.log('Waiting for postMessage token...');
     }
-    
-    // Exchange Turnstile token for session JWT
-    this.initializeSession(turnstileToken);
   }
 
   ngAfterViewInit(): void {
