@@ -19,6 +19,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   isLoading = false;
   private sessionInitialized = false;
   private sessionInitializing = false;
+  private readonly DEBUG = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   
   private resizeObserver?: ResizeObserver;
   private readonly PARENT_ORIGIN = '*'; // In production, set to specific parent domain
@@ -55,12 +56,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       ];
       
       if (!allowedOrigins.includes(event.origin)) {
-        console.warn('Turnstile token from untrusted origin ignored:', event.origin);
+        if (this.DEBUG) console.warn('Turnstile token from untrusted origin ignored:', event.origin);
         return;
       }
       
       if (event.data.token) {
-        console.log('Received Turnstile token via postMessage');
+        if (this.DEBUG) console.log('Received Turnstile token via postMessage');
         this.initializeSession(event.data.token);
       }
     });
@@ -70,9 +71,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     const turnstileToken = urlParams.get('turnstile');
     
     if (turnstileToken) {
-      console.warn('Using legacy URL token (should migrate to postMessage)');
+      if (this.DEBUG) console.warn('Using legacy URL token (should migrate to postMessage)');
       this.initializeSession(turnstileToken);
-    } else {
+    } else if (this.DEBUG) {
       console.log('Waiting for postMessage token...');
     }
   }
@@ -104,18 +105,18 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.sessionInitializing = true;
-    console.log('Initializing session with Turnstile token...');
+    if (this.DEBUG) console.log('Initializing session with Turnstile token...');
 
     this.chatService.initializeSession(turnstileToken).subscribe({
       next: (response) => {
         this.chatService.setSessionToken(response.token, response.expiresAt);
         this.sessionInitialized = true;
         this.sessionInitializing = false;
-        console.log(`Session initialized successfully. Expires in ${response.expiresIn} seconds.`);
+        if (this.DEBUG) console.log(`Session initialized successfully. Expires in ${response.expiresIn} seconds.`);
       },
       error: (error) => {
         this.sessionInitializing = false;
-        console.error('Session initialization failed:', error);
+        if (this.DEBUG) console.error('Session initialization failed:', error);
         
         let errorMsg = 'Failed to initialize secure session.';
         if (error.status === 403) {
