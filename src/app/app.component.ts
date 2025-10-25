@@ -4,7 +4,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ChatService, ChatMessage } from './services/chat.service';
+import { SessionService } from './services/session.service';
+import { MessageValidatorService } from './services/message-validator.service';
+import { RateLimiterService } from './services/rate-limiter.service';
 import { ClarityModule } from '@clr/angular';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -17,26 +21,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   title = 'CV Chatbot';
   currentQuestion = '';
   isLoading = false;
-  private sessionInitialized = false;
-  private sessionInitializing = false;
-  private readonly DEBUG = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  questionCount = 0;
+  validationError = '';
+  rateLimitMessage = '';
   
+  private readonly DEBUG = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   private resizeObserver?: ResizeObserver;
   private readonly PARENT_ORIGIN = '*'; // In production, set to specific parent domain
 
-  // Rate limiting and validation
-  private lastSendTime = 0;
-  private readonly SEND_COOLDOWN_MS = 2000; // 2 seconds between requests
-  questionCount = 0; // Public so template can access
-  private readonly MAX_QUESTIONS_PER_SESSION = 20;
-  private readonly MIN_QUESTION_LENGTH = 10;
-  private readonly MAX_QUESTION_LENGTH = 200;
-  
-  validationError = '';
-  rateLimitMessage = '';
-
   constructor(
     public chatService: ChatService,
+    private sessionService: SessionService,
+    private validator: MessageValidatorService,
+    private rateLimiter: RateLimiterService,
     private sanitizer: DomSanitizer
   ) {}
 
@@ -48,14 +45,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         return; // Silently ignore other messages (Turnstile, analytics, etc.)
       }
       
-      // Validate sender origin for security
-      const allowedOrigins = [
-        'https://{YOUR_DOMAIN}',
-        'http://localhost:4200',
-        'http://127.0.0.1:4200'
-      ];
-      
-      if (!allowedOrigins.includes(event.origin)) {
+      // Validate sender origin for security (from environment config)
+      if (!environment.allowedOrigins.includes(event.origin)) {
         if (this.DEBUG) console.warn('Turnstile token from untrusted origin ignored:', event.origin);
         return;
       }
@@ -100,22 +91,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
    * Initialize session by exchanging Turnstile token for JWT
    */
   private initializeSession(turnstileToken: string): void {
-    if (this.sessionInitializing || this.sessionInitialized) {
-      return;
-    }
-
-    this.sessionInitializing = true;
-    if (this.DEBUG) console.log('Initializing session with Turnstile token...');
-
-    this.chatService.initializeSession(turnstileToken).subscribe({
-      next: (response) => {
-        this.chatService.setSessionToken(response.token, response.expiresAt);
-        this.sessionInitialized = true;
-        this.sessionInitializing = false;
-        if (this.DEBUG) console.log(`Session initialized successfully. Expires in ${response.expiresIn} seconds.`);
+    this.sessionService.initializeSession(turnstileToken).subscribe({
+      next: () => {
+        // Session initialized successfully (logged in SessionService)
       },
       error: (error) => {
-        this.sessionInitializing = false;
         if (this.DEBUG) console.error('Session initialization failed:', error);
         
         let errorMsg = 'Failed to initialize secure session.';
@@ -138,62 +118,52 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     this.validationError = '';
     this.rateLimitMessage = '';
     
-    // Validation checks
+    // Empty message check
     if (!question) {
       return;
     }
     
+    // Loading state check
     if (this.isLoading) {
       this.validationError = 'Please wait for the current response to complete.';
       return;
     }
     
-    // Check minimum length
-    if (question.length < this.MIN_QUESTION_LENGTH) {
-      this.validationError = `Question must be at least ${this.MIN_QUESTION_LENGTH} characters.`;
+    // Validate message (length, session limit)
+    const validation = this.validator.validateMessage(question, this.questionCount);
+    if (!validation.valid) {
+      this.validationError = validation.error!;
+      if (this.questionCount >= 20) {
+        // Add error message to chat for session limit
+        this.chatService.addErrorMessage(validation.error!);
+        setTimeout(() => this.postHeightToParent(), 100);
+      }
       return;
     }
     
-    // Check maximum length
-    if (question.length > this.MAX_QUESTION_LENGTH) {
-      this.validationError = `Question is too long (max ${this.MAX_QUESTION_LENGTH} characters). Current: ${question.length}`;
-      return;
-    }
-    
-    // Check session limit
-    if (this.questionCount >= this.MAX_QUESTIONS_PER_SESSION) {
-      this.validationError = `Session limit reached (${this.MAX_QUESTIONS_PER_SESSION} questions). Please refresh the page to start a new session.`;
-      this.chatService.addErrorMessage(`You've reached the session limit of ${this.MAX_QUESTIONS_PER_SESSION} questions. Please refresh to continue.`);
-      setTimeout(() => this.postHeightToParent(), 100);
-      return;
-    }
-    
-    // Check rate limiting (cooldown between requests)
-    const now = Date.now();
-    const timeSinceLastSend = now - this.lastSendTime;
-    if (this.lastSendTime > 0 && timeSinceLastSend < this.SEND_COOLDOWN_MS) {
-      const remainingSeconds = Math.ceil((this.SEND_COOLDOWN_MS - timeSinceLastSend) / 1000);
+    // Check rate limiting
+    if (!this.rateLimiter.canSend()) {
+      const remainingSeconds = this.rateLimiter.getRemainingCooldown();
       this.rateLimitMessage = `Please wait ${remainingSeconds}s before sending another message.`;
       return;
     }
 
-    // All validations passed - proceed with sending
-    this.isLoading = true;
-    const questionToSend = question; // Save question before clearing input
-    this.currentQuestion = '';
-    this.lastSendTime = now;
-    this.questionCount++;
-
-    // Check if session is still valid
-    if (!this.chatService.isSessionValid()) {
-      this.isLoading = false;
+    // Check session validity
+    if (!this.sessionService.isSessionValid()) {
       this.chatService.addErrorMessage('Your session has expired. Please refresh the page.');
       setTimeout(() => this.postHeightToParent(), 100);
       return;
     }
 
+    // All validations passed - proceed with sending
+    this.isLoading = true;
+    const questionToSend = question;
+    this.currentQuestion = '';
+    this.rateLimiter.recordSend();
+    this.questionCount++;
+
     // Send the question with JWT session token
-    this.chatService.sendMessage(questionToSend).subscribe({
+    this.chatService.sendMessage(questionToSend, this.sessionService.getSessionToken()).subscribe({
       next: (response) => {
         this.isLoading = false;
         
@@ -229,7 +199,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
           errorMsg = error.error.error;
         } else if (error.status === 401) {
           errorMsg = 'Your session has expired. Please refresh the page.';
-          this.chatService.clearSession();
+          this.sessionService.clearSession();
         } else if (error.status === 403) {
           // Check for message in error response
           errorMsg = error.error?.message || 'Authentication failed. Please refresh and try again.';
@@ -247,14 +217,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   get canSend(): boolean {
     const question = this.currentQuestion.trim();
     if (!question || this.isLoading) return false;
-    if (question.length < this.MIN_QUESTION_LENGTH) return false;
-    if (question.length > this.MAX_QUESTION_LENGTH) return false;
-    if (this.questionCount >= this.MAX_QUESTIONS_PER_SESSION) return false;
     
-    // Check cooldown
-    const now = Date.now();
-    const timeSinceLastSend = now - this.lastSendTime;
-    if (this.lastSendTime > 0 && timeSinceLastSend < this.SEND_COOLDOWN_MS) return false;
+    // Use validator and rate limiter
+    const validation = this.validator.validateMessage(question, this.questionCount);
+    if (!validation.valid) return false;
+    
+    if (!this.rateLimiter.canSend()) return false;
     
     return true;
   }
@@ -266,7 +234,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Session progress helper
   get questionsRemaining(): number {
-    return Math.max(0, this.MAX_QUESTIONS_PER_SESSION - this.questionCount);
+    return this.validator.getRemainingQuestions(this.questionCount);
   }
 
   onKeyPress(event: KeyboardEvent): void {

@@ -16,20 +16,15 @@ export interface WorkerResponse {
   [key: string]: any;
 }
 
-export interface SessionResponse {
-  success: boolean;
-  token: string;
-  expiresIn: number;
-  expiresAt: string;
-}
-
+/**
+ * Manages chat message history and API communication.
+ * Does NOT handle session management - see SessionService for that.
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class ChatService {
   private messages: ChatMessage[] = [];
-  private sessionToken: string | null = null;
-  private sessionExpiresAt: number | null = null;
 
   constructor(private http: HttpClient) {
     // Add initial bot message
@@ -40,55 +35,16 @@ export class ChatService {
     });
   }
 
-  /**
-   * Initialize session by exchanging Turnstile token for JWT
-   */
-  initializeSession(turnstileToken: string): Observable<SessionResponse> {
-    const options = {
-      headers: {
-        'X-Turnstile-Token': turnstileToken
-      }
-    };
-    
-    // Replace /query with /session in the endpoint
-    const sessionEndpoint = environment.workerEndpoint.replace('/query', '/session');
-    return this.http.post<SessionResponse>(sessionEndpoint, {}, options);
-  }
-
-  /**
-   * Set the session token received from the worker
-   */
-  setSessionToken(token: string, expiresAt: string): void {
-    this.sessionToken = token;
-    this.sessionExpiresAt = new Date(expiresAt).getTime();
-    console.log('Session token set, expires at:', expiresAt);
-  }
-
-  /**
-   * Check if session token is still valid
-   */
-  isSessionValid(): boolean {
-    if (!this.sessionToken || !this.sessionExpiresAt) {
-      return false;
-    }
-    
-    // Consider token invalid 1 minute before actual expiry to avoid edge cases
-    return Date.now() < (this.sessionExpiresAt - 60000);
-  }
-
-  /**
-   * Clear session token
-   */
-  clearSession(): void {
-    this.sessionToken = null;
-    this.sessionExpiresAt = null;
-  }
-
   getMessages(): ChatMessage[] {
     return this.messages;
   }
 
-  sendMessage(question: string): Observable<WorkerResponse> {
+  /**
+   * Send message to Worker API with JWT session token
+   * @param question - User's question
+   * @param sessionToken - JWT token from SessionService
+   */
+  sendMessage(question: string, sessionToken: string | null): Observable<WorkerResponse> {
     // Add user message to chat
     this.messages.push({
       text: question,
@@ -97,14 +53,14 @@ export class ChatService {
     });
 
     // Call Worker API with session JWT in Authorization header
-    let params = new HttpParams().set('q', question);
+    const params = new HttpParams().set('q', question);
     
     const options: any = { params };
     
     // Add session token to Authorization header if available
-    if (this.sessionToken) {
+    if (sessionToken) {
       options.headers = {
-        'Authorization': `Bearer ${this.sessionToken}`
+        'Authorization': `Bearer ${sessionToken}`
       };
     }
     
@@ -127,5 +83,12 @@ export class ChatService {
       timestamp: new Date(),
       isHtml: false
     });
+  }
+
+  /**
+   * Clear all messages (e.g., when starting new session)
+   */
+  clearMessages(): void {
+    this.messages = [];
   }
 }
