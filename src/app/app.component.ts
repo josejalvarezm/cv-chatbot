@@ -42,6 +42,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     // Security: Listen for Turnstile token via postMessage (secure cross-origin transport)
     window.addEventListener('message', (event) => {
+      // Only process our specific message type to avoid spam from other iframes
+      if (event.data?.type !== 'turnstile-token') {
+        return; // Silently ignore other messages (Turnstile, analytics, etc.)
+      }
+      
       // Validate sender origin for security
       const allowedOrigins = [
         'https://{YOUR_DOMAIN}',
@@ -50,11 +55,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       ];
       
       if (!allowedOrigins.includes(event.origin)) {
-        console.warn('Message from untrusted origin ignored:', event.origin);
+        console.warn('Turnstile token from untrusted origin ignored:', event.origin);
         return;
       }
       
-      if (event.data?.type === 'turnstile-token' && event.data.token) {
+      if (event.data.token) {
         console.log('Received Turnstile token via postMessage');
         this.initializeSession(event.data.token);
       }
