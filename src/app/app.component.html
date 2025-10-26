@@ -21,7 +21,7 @@
         <div class="input-with-counter">
           <input type="text" [(ngModel)]="currentQuestion" (keypress)="onKeyPress($event)" [disabled]="isLoading"
             [maxlength]="250" placeholder="Ask about Jose's experience, skills, projects..." aria-label="Chat input"
-            autofocus class="clr-input" />
+            class="clr-input" />
 
           <!-- counters row: questions left (left) and char count (right) -->
           <div class="counter-row">

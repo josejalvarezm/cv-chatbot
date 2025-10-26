@@ -48,7 +48,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     const turnstileToken = urlParams.get('turnstile');
     
     if (turnstileToken) {
-      console.warn('Using legacy URL token (should migrate to postMessage)');
+      // Legacy token support - no console warning to keep production clean
       this.initializeSession(turnstileToken);
     }
   }
@@ -75,10 +75,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private initializeSession(turnstileToken: string): void {
     this.sessionService.initializeSession(turnstileToken).subscribe({
       next: () => {
-        // Session initialized successfully (logged in SessionService)
+        // Session initialized successfully (logged in SessionService only if DEBUG)
       },
       error: (error) => {
-        console.error('Session initialization failed:', error);
+        // Only log errors in development
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          console.error('Session initialization failed:', error);
+        }
         
         let errorMsg = 'Failed to initialize secure session.';
         if (error.status === 403) {
@@ -165,7 +168,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (error) => {
         this.isLoading = false;
-        console.error('Chat error:', error);
+        
+        // Only log errors in development
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          console.error('Chat error:', error);
+        }
         
         // First check if there's a specific error message in the response body
         let errorMsg = 'Unable to connect to the assistant.';
