@@ -2,11 +2,13 @@ import { Component, AfterViewInit, OnDestroy, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { SafeHtml } from '@angular/platform-browser';
 import { ChatService, ChatMessage } from './services/chat.service';
 import { SessionService } from './services/session.service';
 import { MessageValidatorService } from './services/message-validator.service';
 import { RateLimiterService } from './services/rate-limiter.service';
+import { IframeCommunicatorService } from './services/iframe-communicator.service';
+import { MarkdownFormatterService } from './services/markdown-formatter.service';
 import { ClarityModule } from '@clr/angular';
 import { environment } from '../environments/environment';
 
@@ -24,63 +26,43 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   questionCount = 0;
   validationError = '';
   rateLimitMessage = '';
-  
-  private readonly DEBUG = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  private resizeObserver?: ResizeObserver;
-  private readonly PARENT_ORIGIN = '*'; // In production, set to specific parent domain
 
   constructor(
     public chatService: ChatService,
     private sessionService: SessionService,
     private validator: MessageValidatorService,
     private rateLimiter: RateLimiterService,
-    private sanitizer: DomSanitizer
+    private iframeComm: IframeCommunicatorService,
+    private formatter: MarkdownFormatterService
   ) {}
 
   ngOnInit(): void {
-    // Security: Listen for Turnstile token via postMessage (secure cross-origin transport)
-    window.addEventListener('message', (event) => {
-      // Only process our specific message type to avoid spam from other iframes
-      if (event.data?.type !== 'turnstile-token') {
-        return; // Silently ignore other messages (Turnstile, analytics, etc.)
-      }
-      
-      // Validate sender origin for security (from environment config)
-      if (!environment.allowedOrigins.includes(event.origin)) {
-        if (this.DEBUG) console.warn('Turnstile token from untrusted origin ignored:', event.origin);
-        return;
-      }
-      
-      if (event.data.token) {
-        if (this.DEBUG) console.log('Received Turnstile token via postMessage');
-        this.initializeSession(event.data.token);
-      }
-    });
+    // Setup postMessage listener for Turnstile token
+    this.iframeComm.setupPostMessageListener(
+      environment.allowedOrigins,
+      (token) => this.initializeSession(token)
+    );
 
     // Fallback: Extract Turnstile token from URL query params (legacy support)
     const urlParams = new URLSearchParams(window.location.search);
     const turnstileToken = urlParams.get('turnstile');
     
     if (turnstileToken) {
-      if (this.DEBUG) console.warn('Using legacy URL token (should migrate to postMessage)');
+      console.warn('Using legacy URL token (should migrate to postMessage)');
       this.initializeSession(turnstileToken);
-    } else if (this.DEBUG) {
-      console.log('Waiting for postMessage token...');
     }
   }
 
   ngAfterViewInit(): void {
     // Send initial height after view initialization
-    setTimeout(() => this.postHeightToParent(), 100);
+    setTimeout(() => this.iframeComm.postHeightToParent(), 100);
 
     // Observe DOM changes and resize
-    this.setupResizeObserver();
+    this.iframeComm.setupResizeObserver(() => this.iframeComm.postHeightToParent());
   }
 
   ngOnDestroy(): void {
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-    }
+    this.iframeComm.disconnect();
   }
 
   get messages(): ChatMessage[] {
@@ -96,7 +78,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         // Session initialized successfully (logged in SessionService)
       },
       error: (error) => {
-        if (this.DEBUG) console.error('Session initialization failed:', error);
+        console.error('Session initialization failed:', error);
         
         let errorMsg = 'Failed to initialize secure session.';
         if (error.status === 403) {
@@ -106,7 +88,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         
         this.chatService.addErrorMessage(errorMsg);
-        setTimeout(() => this.postHeightToParent(), 100);
+        setTimeout(() => this.iframeComm.postHeightToParent(), 100);
       }
     });
   }
@@ -136,7 +118,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this.questionCount >= 20) {
         // Add error message to chat for session limit
         this.chatService.addErrorMessage(validation.error!);
-        setTimeout(() => this.postHeightToParent(), 100);
+        setTimeout(() => this.iframeComm.postHeightToParent(), 100);
       }
       return;
     }
@@ -151,7 +133,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     // Check session validity
     if (!this.sessionService.isSessionValid()) {
       this.chatService.addErrorMessage('Your session has expired. Please refresh the page.');
-      setTimeout(() => this.postHeightToParent(), 100);
+      setTimeout(() => this.iframeComm.postHeightToParent(), 100);
       return;
     }
 
@@ -172,20 +154,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
           this.chatService.addErrorMessage(response.error);
         } else {
           // Extract the assistant's reply from the Worker response
-          let answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
+          const answer = response['assistantReply'] || response.answer || response['text'] || 'Sorry, I could not process that question.';
           
-          // Check if answer contains markdown and convert to HTML
-          const hasMarkdown = /[*_`\-]/.test(answer);
-          if (hasMarkdown) {
-            answer = this.markdownToHtml(answer);
-            this.chatService.addBotMessage(answer, true); // Mark as HTML
-          } else {
-            this.chatService.addBotMessage(answer, false);
-          }
+          // Use MarkdownFormatterService to handle formatting
+          this.chatService.addBotMessage(answer, true);
         }
         
         // Trigger resize after new message
-        setTimeout(() => this.postHeightToParent(), 100);
+        setTimeout(() => this.iframeComm.postHeightToParent(), 100);
       },
       error: (error) => {
         this.isLoading = false;
@@ -208,7 +184,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         
         this.chatService.addErrorMessage(errorMsg);
-        setTimeout(() => this.postHeightToParent(), 100);
+        setTimeout(() => this.iframeComm.postHeightToParent(), 100);
       }
     });
   }
@@ -244,94 +220,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private setupResizeObserver(): void {
-    try {
-      this.resizeObserver = new ResizeObserver(() => {
-        this.postHeightToParent();
-      });
-
-      // Observe the document body for size changes
-      if (document.body) {
-        this.resizeObserver.observe(document.body);
-      }
-
-      // Also observe the root element
-      const appRoot = document.querySelector('app-root');
-      if (appRoot) {
-        this.resizeObserver.observe(appRoot as Element);
-      }
-    } catch (error) {
-      console.warn('ResizeObserver not supported, falling back to periodic check');
-      // Fallback: check height periodically
-      setInterval(() => this.postHeightToParent(), 1000);
-    }
-  }
-
-  /**
-   * Sanitize HTML content for safe rendering
-   */
-  sanitizeHtml(html: string): SafeHtml {
-    return this.sanitizer.sanitize(1, html) || '';
-  }
-
-  /**
-   * Convert markdown-like syntax to HTML
-   * Simple implementation for common patterns
-   */
-  private markdownToHtml(text: string): string {
-    let html = text;
-    
-    // Bold: **text** or __text__
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/__(.*?)__/g, '<strong>$1</strong>');
-    
-    // Italic: *text* or _text_
-    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-    html = html.replace(/_(.*?)_/g, '<em>$1</em>');
-    
-    // Code: `text`
-    html = html.replace(/`(.*?)`/g, '<code>$1</code>');
-    
-    // Lists: - item or * item
-    html = html.replace(/^[\-\*]\s+(.*)$/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
-    
-    // Line breaks
-    html = html.replace(/\n/g, '<br>');
-    
-    return html;
-  }
-
-  private postHeightToParent(): void {
-    try {
-      // Check if running in iframe
-      if (window.parent === window) {
-        return; // Not in iframe
-      }
-
-      // Calculate current content height
-      const body = document.body;
-      const html = document.documentElement;
-      const height = Math.max(
-        body.scrollHeight,
-        body.offsetHeight,
-        html.clientHeight,
-        html.scrollHeight,
-        html.offsetHeight
-      );
-
-      // Post message to parent
-      window.parent.postMessage(
-        {
-          type: 'resize',
-          height: height
-        },
-        this.PARENT_ORIGIN
-      );
-    } catch (error) {
-      // Silently fail if cross-origin restrictions prevent this
-      console.debug('Could not post message to parent:', error);
-    }
+  // Format bot message using MarkdownFormatterService
+  formatBotMessage(text: string): SafeHtml {
+    return this.formatter.formatMessage(text);
   }
 }
 

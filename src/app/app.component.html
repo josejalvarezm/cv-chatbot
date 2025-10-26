@@ -1,7 +1,7 @@
 <div class="chatbot-container">
   <div class="chatbot-messages" #messagesContainer>
     <div *ngFor="let message of messages" class="message" [ngClass]="{'user': message.isUser, 'bot': !message.isUser}">
-      <div *ngIf="message.isHtml" [innerHTML]="sanitizeHtml(message.text)"></div>
+      <div *ngIf="message.isHtml" [innerHTML]="formatBotMessage(message.text)"></div>
       <p *ngIf="!message.isHtml">{{ message.text }}</p>
       <span class="timestamp">{{ message.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
     </div>
