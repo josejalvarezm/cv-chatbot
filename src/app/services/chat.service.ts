@@ -1,87 +1,43 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SessionService } from './session.service';
 
 export interface ChatMessage {
   text: string;
   isUser: boolean;
   timestamp: Date;
-  isHtml?: boolean; // Flag to indicate if text contains HTML/markdown
+  isHtml?: boolean;
 }
 
 export interface WorkerResponse {
   answer?: string;
   error?: string;
-  [key: string]: any;
+  assistantReply?: string;
+  text?: string;
 }
 
-export interface SessionResponse {
-  success: boolean;
-  token: string;
-  expiresIn: number;
-  expiresAt: string;
-}
-
+/**
+ * Service responsible for managing chat messages and API communication
+ * Follows Single Responsibility - only handles message store and API calls
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class ChatService {
+  private readonly http = inject(HttpClient);
+  private readonly sessionService = inject(SessionService);
+  
   private messages: ChatMessage[] = [];
-  private sessionToken: string | null = null;
-  private sessionExpiresAt: number | null = null;
 
-  constructor(private http: HttpClient) {
+  constructor() {
     // Add initial bot message
     this.messages.push({
       text: "Hello! I'm your CV assistant. Ask me anything about Jose Alvarez's experience, skills, or background.",
       isUser: false,
       timestamp: new Date()
     });
-  }
-
-  /**
-   * Initialize session by exchanging Turnstile token for JWT
-   */
-  initializeSession(turnstileToken: string): Observable<SessionResponse> {
-    const options = {
-      headers: {
-        'X-Turnstile-Token': turnstileToken
-      }
-    };
-    
-    // Replace /query with /session in the endpoint
-    const sessionEndpoint = environment.workerEndpoint.replace('/query', '/session');
-    return this.http.post<SessionResponse>(sessionEndpoint, {}, options);
-  }
-
-  /**
-   * Set the session token received from the worker
-   */
-  setSessionToken(token: string, expiresAt: string): void {
-    this.sessionToken = token;
-    this.sessionExpiresAt = new Date(expiresAt).getTime();
-    console.log('Session token set, expires at:', expiresAt);
-  }
-
-  /**
-   * Check if session token is still valid
-   */
-  isSessionValid(): boolean {
-    if (!this.sessionToken || !this.sessionExpiresAt) {
-      return false;
-    }
-    
-    // Consider token invalid 1 minute before actual expiry to avoid edge cases
-    return Date.now() < (this.sessionExpiresAt - 60000);
-  }
-
-  /**
-   * Clear session token
-   */
-  clearSession(): void {
-    this.sessionToken = null;
-    this.sessionExpiresAt = null;
   }
 
   getMessages(): ChatMessage[] {
@@ -97,21 +53,21 @@ export class ChatService {
     });
 
     // Call Worker API with session JWT in Authorization header
-    let params = new HttpParams().set('q', question);
+    const params = new HttpParams().set('q', question);
+    const token = this.sessionService.getToken();
     
-    const options: any = { params };
+    const options: { params: HttpParams; headers?: Record<string, string> } = { params };
     
-    // Add session token to Authorization header if available
-    if (this.sessionToken) {
+    if (token) {
       options.headers = {
-        'Authorization': `Bearer ${this.sessionToken}`
+        'Authorization': `Bearer ${token}`
       };
     }
     
     return this.http.get<WorkerResponse>(environment.workerEndpoint, options);
   }
 
-  addBotMessage(text: string, isHtml: boolean = false): void {
+  addBotMessage(text: string, isHtml = false): void {
     this.messages.push({
       text,
       isUser: false,
@@ -122,10 +78,18 @@ export class ChatService {
 
   addErrorMessage(error: string): void {
     this.messages.push({
-      text: `${error}`,
+      text: error,
       isUser: false,
       timestamp: new Date(),
       isHtml: false
     });
+  }
+
+  clearMessages(): void {
+    this.messages = [{
+      text: "Hello! I'm your CV assistant. Ask me anything about Jose Alvarez's experience, skills, or background.",
+      isUser: false,
+      timestamp: new Date()
+    }];
   }
 }
