@@ -43,7 +43,16 @@ export class AppComponent implements OnInit, AfterViewInit {
   questionCount = 0;
 
   ngOnInit(): void {
-    this.initializeSession();
+    // Setup postMessage listener for Turnstile token from parent iframe
+    this.iframeService.setupPostMessageListener((token) => {
+      this.initializeSessionWithToken(token);
+    });
+
+    // Fallback: Check URL params for legacy support
+    const urlToken = this.sessionService.extractTurnstileTokenFromUrl();
+    if (urlToken) {
+      this.initializeSessionWithToken(urlToken);
+    }
   }
 
   ngAfterViewInit(): void {
@@ -77,14 +86,11 @@ export class AppComponent implements OnInit, AfterViewInit {
   }
 
   /**
-   * Initialize session from URL Turnstile token
+   * Initialize session with Turnstile token
    */
-  private initializeSession(): void {
-    const turnstileToken = this.sessionService.extractTurnstileTokenFromUrl();
-    
-    if (!turnstileToken) {
-      console.error('No Turnstile token found in URL.');
-      this.chatService.addErrorMessage('Security verification failed. Please refresh the page.');
+  private initializeSessionWithToken(turnstileToken: string): void {
+    // Don't initialize if already active
+    if (this.sessionService.state === 'active' || this.sessionService.state === 'initializing') {
       return;
     }
 
@@ -93,7 +99,6 @@ export class AppComponent implements OnInit, AfterViewInit {
         console.log('Session initialized successfully');
       },
       error: () => {
-        // Error message is already set by SessionService
         const error = this.sessionService.error;
         if (error) {
           this.chatService.addErrorMessage(error);
