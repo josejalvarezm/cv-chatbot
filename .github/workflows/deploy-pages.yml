@@ -79,4 +79,4 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           projectName: cv-chatbot-private
-          directory: dist/cloudflare
+          directory: dist/cloudflare/browser
